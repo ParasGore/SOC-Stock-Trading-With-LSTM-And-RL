@@ -1,0 +1,6 @@
+model,n_train,n_test,RMSE,MAE,dir_acc,f1
+base_lstm,4528,1338,0.03379,0.02497,0.531,0.669
+uptrend_lstm,1755,522,0.0547,0.04464,0.469,0.028
+downtrend_lstm,847,256,0.0536,0.04106,0.512,0.242
+high_volatility_gru,215,70,0.08248,0.06476,0.5,0.646
+sideways_bilstm,1650,492,0.04607,0.03786,0.545,0.702

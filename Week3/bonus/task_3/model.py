@@ -18,8 +18,8 @@ class RNNCell(nn.Module):
         hidden_prev: (B, d_model)
         Returns: h_t (B, d_model)
         """
-        # TODO: implement this function
-        raise NotImplementedError("This function is incomplete")
+        # h_t = tanh(W h_{t-1} + U x_t + b)
+        return self.activation(self.W(hidden_prev) + self.U_b(x))
 
 
 class Encoder(nn.Module):
@@ -35,8 +35,14 @@ class Encoder(nn.Module):
         x: (B, T)
         Returns: H (B, T, d_model)
         """
-        # TODO: implement this function
-        raise NotImplementedError("This function is incomplete")
+        emb = self.embedding(x)                       # (B, T, d)
+        B, T, _ = emb.shape
+        h = torch.zeros(B, self.d_model, device=x.device)
+        H = []
+        for t in range(T):
+            h = self.fwd_cell(emb[:, t, :], h)
+            H.append(h)
+        return torch.stack(H, dim=1)                  # keep every hidden state for attention
         
 
 class Attention(nn.Module):
@@ -53,8 +59,12 @@ class Attention(nn.Module):
         H: (B, T, d_model) - All encoder states
         Returns: ct (B, d_model), alpha (B, T)
         """
-        # TODO: implement this function
-        raise NotImplementedError("This function is incomplete")
+        q = self.Wq(query_ht).unsqueeze(1)                # (B, 1, d) broadcast over T
+        k = self.Wk(H)                                    # (B, T, d)
+        e = self.va(torch.tanh(q + k)).squeeze(-1)        # (B, T)
+        alpha = F.softmax(e, dim=-1)
+        ct = torch.bmm(alpha.unsqueeze(1), H).squeeze(1)  # (B, d)
+        return ct, alpha
 
 class Decoder(nn.Module):
     def __init__(self, output_vocab, d_model):
@@ -74,8 +84,17 @@ class Decoder(nn.Module):
         H: (B, T, d_model) - Encoder memory bank
         Returns: logits (B, T, output_vocab), [Optional] attention (B, T, T) [note: do not apply softmax, since that is handled by the loss function internally]
         """
-        # TODO: implement this function
-        raise NotImplementedError("This function is incomplete")
+        B, T, _ = H.shape
+        logits, attns = [], []
+        for t in range(T):
+            h_t = H[:, t, :]                          # encoder state at t is the query
+            ct, alpha = self.attention(h_t, H)
+            logits.append(self.V(h_t) + self.M_c(ct)) # l_t = V h_t + M c_t + c
+            attns.append(alpha)
+        logits = torch.stack(logits, dim=1)
+        if return_attention:
+            return logits, torch.stack(attns, dim=1)
+        return logits
 
 class RNNAttentionModel(nn.Module):
     def __init__(self, K, d_model=128):
@@ -91,5 +110,5 @@ class RNNAttentionModel(nn.Module):
         Full Forward Pass: Encoder -> Decoder
         x: (B, T)
         """
-        # TODO: implement this function
-        raise NotImplementedError("This function is incomplete")
+        H = self.encoder(x)
+        return self.decoder(H, return_attention=return_attention)
